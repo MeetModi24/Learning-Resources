@@ -395,6 +395,28 @@ Related layout tricks the STL uses that you should recognise:
 
 ---
 
+
+
+## 9. C++17 PMR: choose the allocation strategy explicitly
+
+C++17's polymorphic memory resources let a container keep a familiar interface while using a caller-selected allocation resource. This is useful when the lifetime and allocation phase are known:
+
+~~~cpp
+#include <cstddef>
+#include <memory_resource>
+#include <vector>
+
+alignas(Order) std::byte storage[64 * 1024];
+std::pmr::monotonic_buffer_resource arena{
+    storage, sizeof(storage), std::pmr::null_memory_resource()
+};
+std::pmr::vector<Order> batch{&arena};
+~~~
+
+A monotonic resource is appropriate when the whole batch is discarded together; individual deallocations do not reclaim space. The resource must outlive every container/object using it. With a null upstream resource, exhaustion throws `std::bad_alloc` rather than falling back to the general heap. Check alignment, capacity and thread-safety. PMR is not automatically faster: compare it with a fixed-capacity pool and measure allocation count, tail latency and memory footprint.
+
+For a matching core, a fixed pool with explicit capacity may be easier to reason about than a dynamically growing PMR container. PMR is often a good fit for batch parsing, snapshots and control-plane work.
+
 ## Common pitfalls & UB
 
 - **Using an invalidated iterator** after `push_back`/`erase`/rehash → dangling, UB (Section 4).

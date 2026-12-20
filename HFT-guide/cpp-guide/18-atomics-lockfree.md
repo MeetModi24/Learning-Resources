@@ -273,6 +273,27 @@ Every optimization from earlier modules shows up here:
 
 ---
 
+
+
+## C++20 extension: atomic wait/notify
+
+C++20 adds `wait`, `notify_one` and `notify_all` to atomic types. They let a thread wait for an atomic value to change without writing a hand-rolled spin loop:
+
+~~~cpp
+std::atomic<bool> ready{false};
+
+// Waiting thread
+ready.wait(false, std::memory_order_acquire);
+if (ready.load(std::memory_order_acquire)) consume_published_data();
+
+// Publishing thread
+write_payload();
+ready.store(true, std::memory_order_release);
+ready.notify_one();
+~~~
+
+The release/acquire pair publishes the payload; notification by itself is not the publication guarantee. The waiter must re-check the condition because waits can unblock spuriously or because another state transition may have occurred. These operations may block in the implementation and are not a replacement for a bounded SPSC queue on a latency-critical polling path. They can be useful for cold-path coordination and shutdown. See Module 17 for condition-variable predicates and the distinction between blocking and spinning.
+
 ## 5. The ABA problem (interview keyword)
 
 In a CAS loop, a value can go **A → B → A** between your read and your CAS. Your CAS sees "still A"

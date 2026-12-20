@@ -48,8 +48,10 @@ reuse the vocabulary, memory diagrams, and order-book design decisions establish
     SPSC ring buffer.
 19. [Zero-cost abstraction](19-zero-cost-crtp.md) — static dispatch, CRTP, policy design, branch
     elimination, and measured hints.
-20. [C++20 features that matter](20-cpp20-features.md) — concepts, `<bit>`, `span`, ranges,
-    comparison, `jthread`, and the project's defensible C++20 story.
+20. [C++20 features that matter](20-cpp20-features.md) — focused reference for concepts, `<bit>`, `span`,
+    ranges, comparison, `jthread`, and the project's defensible C++20 story.
+21. [Evolution of modern C++ (C++11–20)](21-modern-cpp-evolution.md) — the version-by-version map,
+    with C++17/C++20 in depth and explicit HFT trade-offs.
 
 ## Study rule
 

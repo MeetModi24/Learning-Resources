@@ -41,8 +41,8 @@ giving `Price` a `std::string` member that would silently break the pooling/queu
 ## 2. The `<bit>` header — portable, hardware-backed bit manipulation (★ used in project)
 
 Bit tricks used to require compiler-specific intrinsics (`__builtin_ctz`) or error-prone hand-rolled
-loops. C++20's `<bit>` standardizes them, and each maps to a single CPU instruction on modern
-hardware:
+loops. C++20's `<bit>` standardizes their semantics. Compilers often lower them to efficient target
+instructions, but the exact sequence depends on the CPU, compiler, optimization level and type:
 
 ```cpp
 #include <bit>
@@ -78,10 +78,11 @@ std::uint64_t occupied = /* bitmask of levels with orders */;
 int bestLevel = std::countr_zero(occupied);   // one instruction — no tree walk
 ```
 
-This is the mechanism behind the "27M orders/sec" style designs referenced in the research doc: an
-`std::map` finds the best price by walking to the tree's leftmost node (pointer chasing, cache
-misses, ~log n); the bitset does it in one `countr_zero`. `has_single_bit` / `bit_ceil` are also how
-you size ring buffers to a power of two so `& (N-1)` replaces `% N` (Module 18).
+This is one mechanism used in bitmap-based order books: an `std::map` finds the best price by walking
+tree nodes, while a bitmap can identify a set bit with a bit operation. The complete design must
+handle empty words, multiple words, level bounds, and bid/ask direction. The standard guarantees the
+result of `countr_zero`, not a single instruction or fixed latency. `has_single_bit` / `bit_ceil`
+can help validate and size power-of-two ring buffers so `& (N-1)` can replace `% N` (Module 18).
 
 ---
 
@@ -114,7 +115,7 @@ process({v.data() + 10, 32});  // a 32-element slice, still zero copy
 
 **Why HFT cares.** It's the safe, modern way to hand around slices of a receive buffer during
 zero-copy parsing — a feed-handler staple. You view directly into the network buffer without copying
-bytes, and `span` carries the length so you can't walk off the end the way a bare pointer lets you.
+bytes, and `span` carries the length so the size travels with the pointer. `operator[]` is not bounds-checked; validate untrusted offsets.
 Use `std::span<const T>` for read-only views. Caveat: a span is a *borrow* — never return one that
 outlives the buffer it points into (dangling-view UB, the same trap as `string_view`, Modules 5/13).
 
@@ -168,12 +169,11 @@ in the book, and it guarantees the six operators stay mutually consistent — no
 
 ## 6. `constinit` and expanded `constexpr` (★ usable)
 
-- **`constinit`** guarantees a static/global variable is initialized at *compile time*, defusing the
-  "static initialization order fiasco" (two globals in different translation units racing to
-  initialize each other). It asserts constant initialization without also making the variable
-  `const`:
+- **`constinit`** requires a static- or thread-storage-duration variable to be constant-initialized;
+  it does not make the variable `const`. This can prevent that variable from needing dynamic
+  initialization, but it does not solve every cross-translation-unit initialization dependency:
   ```cpp
-  constinit int gPriceScale = 10000;   // guaranteed initialized before any dynamic init runs
+  constinit int gPriceScale = 10000;   // constant-initialized; the variable remains mutable
   ```
 - **Expanded `constexpr`** — C++20 lets far more run at compile time, including `constexpr` dynamic
   allocation and `std::vector`/`std::string` inside `constexpr` functions. Use it to precompute
@@ -307,7 +307,7 @@ double sum(const double* data, size_t n);   // caller passes pointer + length se
 **Answer:** The caller can pass a wrong `n` (or forget to update it), reading out of bounds — a
 classic buffer overrun with no compile-time or runtime guard. `std::span<const double>` bundles the
 pointer and length into one object, so they can't get out of sync; it constructs safely from a
-`vector`/`array`/C array and offers bounds-checked `.at()` / range-`for`. Signature becomes
+`vector`/`array`/C array and supports range-`for`; use explicit bounds checks before indexing untrusted offsets. Signature becomes
 `double sum(std::span<const double> data);`.
 
 ---
@@ -440,3 +440,11 @@ That turns the "C++20" on your resume from a flag into a claim with a mechanism 
 
 **Next:** Part B — [HFT infrastructure, Module 01: Market microstructure & the system pipeline](../hft-infrastructure-guide/01-market-microstructure-and-hft-systems.md) — where all this C++ gets used.
 — the capstone where every module becomes a design decision.
+
+
+## Accuracy notes for performance-sensitive use
+
+- `std::countr_zero(0)` is defined and returns the number of value bits in the unsigned argument. A bitmap lookup should still test for an empty word before treating the result as a valid price-level index.
+- The C++20 `std::span` interface has no `.at()` member. `operator[]` is unchecked; bounds safety comes from carrying the extent and validating indexes at the parser/API boundary.
+- `constinit` requires constant initialization for a static- or thread-storage-duration variable. It does not make the variable immutable and does not eliminate every static-initialization-order problem between translation units.
+- Standard-library semantics do not promise a specific machine instruction, branch count, allocation behavior, or latency. Verify target assembly and benchmark the real workload.
