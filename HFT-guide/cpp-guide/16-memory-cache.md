@@ -302,6 +302,19 @@ Two more hardware realities that shape hot-path code:
 
 ---
 
+## HFT deepening: TLBs, NUMA, and measuring the memory path
+
+Cache locality is only one layer of memory behavior. A workload can have a good L1 hit rate and still suffer from address translation, remote memory, or page-fault costs.
+
+- The TLB caches virtual-to-physical translations. A large or scattered working set can cause TLB misses and page-table walks even when the data itself is in cache.
+- NUMA systems have memory attached to CPU sockets. Accessing memory placed on another NUMA node can add latency and consume interconnect bandwidth. First-touch placement, thread affinity, and allocation policy should be considered together.
+- Huge pages can reduce TLB pressure for suitable large, stable working sets, but they change allocation and fragmentation behavior and are not a universal latency win.
+- Hardware prefetchers work best with predictable access patterns. Software prefetch is a hint, not a guarantee; a prefetch issued too late or too early can waste bandwidth and pollute caches.
+- Measure with hardware counters where possible: cache misses, TLB misses, branch misses, cycles, instructions, and context switches. Correlate counters with p50/p99/p99.9 latency under the same workload.
+
+For a market-data book, compare AoS and SoA using the fields actually touched by each stage. Separate hot fields only when the reduction in cache traffic outweighs the extra streams and bookkeeping.
+
+
 ## 9. Common pitfalls & UB
 
 - **Optimizing instruction count instead of misses.** The classic beginner mistake; benchmark

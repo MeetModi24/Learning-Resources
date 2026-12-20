@@ -291,6 +291,20 @@ default hot-path representation.
 
 ---
 
+## HFT deepening: dispatch is a workload trade-off, not a taboo
+
+Virtual dispatch typically loads a function pointer through a vtable and performs an indirect call. That can inhibit inlining and make branch prediction harder, but the cost depends on call-site predictability, target diversity, and whether the compiler can devirtualize the call.
+
+Compare the alternatives by the shape of the problem:
+
+- **Templates / policy types:** best when the set of implementations is known at compile time; can inline aggressively, but may increase compile time and binary size.
+- **`std::variant` + `std::visit`:** useful for a closed set of event types; stores the active alternative in the object and dispatches at runtime.
+- **Function pointers:** explicit runtime dispatch with a smaller abstraction surface, but still indirect.
+- **Virtual interfaces:** often appropriate at control-plane boundaries, plugin APIs, or cold paths where extensibility matters more than a few cycles.
+
+Do not claim that a virtual call always costs a fixed number of cycles or that templates are always faster. Measure the real call-site distribution and inspect optimized assembly. Keep the design simple unless profiling identifies dispatch as a material bottleneck.
+
+
 ## Common pitfalls & UB
 
 - **Missing virtual destructor** on a polymorphic base you `delete` through → UB / leaks (Section 6).

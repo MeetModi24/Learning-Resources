@@ -338,6 +338,20 @@ For HFT that's exactly the right trade.
 
 ---
 
+## HFT deepening: templates are compile-time specialization with real costs
+
+Templates enable static polymorphism and type-safe generic data structures, but the zero-runtime-overhead story is only one side of the trade-off.
+
+- Every materially different template instantiation may generate code. Too many policy combinations can increase binary size, instruction-cache pressure, and build time.
+- Concepts constrain the valid type set and improve diagnostics; they do not make an algorithm correct or prove a runtime precondition.
+- Prefer named concepts that describe semantic requirements, not accidental implementation details. For example, an algorithm that needs ordering should require an ordering concept rather than merely checking for a particular member name.
+- Use `if constexpr` when branches depend on template parameters. Ordinary `if` still requires both branches to be well-formed.
+- Explicit instantiation can centralize expensive template compilation when a finite set of types is known. It is a build-time optimization, not a runtime optimization.
+- Be deliberate with non-type template parameters: compile-time capacities are useful for fixed rings, but a large number of capacities creates many specializations.
+
+For an HFT queue, template the capacity or payload policy only when it materially simplifies the design or removes a measured runtime branch. Track binary size and instruction-cache behavior alongside throughput.
+
+
 ## Common pitfalls & UB
 
 - **Definitions in headers**: templates must be visible where instantiated, so their definitions

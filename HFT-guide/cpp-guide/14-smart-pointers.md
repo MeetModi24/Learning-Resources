@@ -233,6 +233,19 @@ std::unique_ptr<Order> owner;        // owning: this is what frees it
 
 ---
 
+## HFT deepening: ownership topology and control-block costs
+
+Choose a smart pointer based on the ownership graph, not convenience.
+
+- `unique_ptr` expresses one owner and is usually the simplest way to make destruction deterministic. Passing it by value communicates transfer; passing by reference communicates temporary access to the owner.
+- `shared_ptr` separates the managed object from its control block. Copies update the shared count; the control block may be allocated separately or co-allocated by `make_shared`. The reference count is thread-safe, but concurrent mutation of the same `shared_ptr` object is a separate synchronization question.
+- `weak_ptr::lock()` attempts to promote a weak observer to shared ownership. If the object is still alive it returns a non-empty `shared_ptr`; otherwise it returns an empty one. This makes the lifetime check and ownership acquisition one operation.
+- `enable_shared_from_this` is only valid after the object is already managed by a compatible `shared_ptr`. Constructing a second independent `shared_ptr` from `this` can cause double deletion.
+- `make_shared` can reduce allocations, but co-allocation means the object's storage may remain reserved until the last weak reference releases the control block.
+
+For a matching engine, prefer clear single-thread ownership and message handoff over shared ownership of every order. Shared pointers can be appropriate for immutable snapshots or control-plane objects, but their refcount traffic should be intentional.
+
+
 ## 6. Common pitfalls & UB
 
 - **Two `shared_ptr`s from the same raw pointer** → two independent control blocks → double-free:

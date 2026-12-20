@@ -321,6 +321,23 @@ above sidestep ABA entirely: indices only ever increase, and there's a single wr
 
 ---
 
+## HFT deepening: progress guarantees and memory-order reasoning
+
+“Lock-free” is a formal progress property, not a synonym for “uses atomics” or “is faster.” A lock-free system guarantees that some operation completes in a finite number of steps despite contention; wait-free is stronger and guarantees per-operation progress. A mutex-free algorithm can still starve an individual thread.
+
+For every atomic protocol, write down:
+
+1. Which thread owns each index or state variable?
+2. Which write publishes the payload?
+3. Which acquire operation observes that publication?
+4. Can a slot be overwritten before the consumer finishes reading it?
+5. What happens on wraparound, shutdown, and a full/empty queue?
+
+In an SPSC ring, the producer owns the write index and the consumer owns the read index. The producer writes the payload before a release-store of the published tail; the consumer acquire-loads that tail before reading the payload. The consumer releases the head only after it has finished reading, and the producer acquires that head before reusing the slot. Relaxed loads can be correct for cached copies of the thread's own index, but only when the cross-thread publication edges remain intact.
+
+C++20 atomic wait/notify can park a waiter on a state change, but notification itself is not the payload-publication guarantee. Use release/acquire for the data relationship and re-check the predicate after waking. Test on weakly ordered architectures as well as x86; x86 can hide missing ordering assumptions.
+
+
 ## 6. Common pitfalls & UB
 
 - **Data race = UB.** Any non-atomic object touched by 2+ threads with ≥1 writer and no

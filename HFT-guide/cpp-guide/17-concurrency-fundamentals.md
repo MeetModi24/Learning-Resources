@@ -286,6 +286,20 @@ cross-partition work and sequencing rules are explicit.
 
 ---
 
+## HFT deepening: thread placement, shutdown, and contention topology
+
+Concurrency design starts with deciding which thread owns each piece of mutable state. A single-writer model often removes the need for locks more effectively than replacing a mutex with a complicated atomic protocol.
+
+- Partition by instrument, symbol, or shard so one worker owns its order book. Cross-shard work becomes explicit message passing rather than shared mutation.
+- Pinning threads can improve locality and reduce scheduler migration, but it must be measured and coordinated with IRQ placement, SMT siblings, and NUMA memory placement.
+- A spinlock trades wake-up latency for CPU consumption. Under oversubscription or long critical sections it can make the system worse; a mutex may be better outside the critical path.
+- Condition-variable waits must always use a predicate loop. Notifications are not stored events, and spurious wakeups are permitted.
+- Shutdown is part of correctness. Stop producers, prevent new work, wake blocked consumers, drain or reject queued work according to policy, then join workers before destroying shared state.
+- Avoid logging, allocation, or blocking I/O while holding a hot lock. Keep lock scope tied to the invariant being protected.
+
+A low-latency design should document its ownership graph: which thread writes each state object, which queues transfer ownership, and what synchronization edge publishes each message.
+
+
 ## Common pitfalls & UB
 
 - Destroying a joinable `std::thread` calls `std::terminate`; join it or use `std::jthread`.

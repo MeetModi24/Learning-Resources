@@ -257,6 +257,20 @@ allocation-free, so I didn't use them here."
 
 ---
 
+## HFT deepening: C++17-to-C++20 migration checklist
+
+C++20 builds on C++17; it does not replace the need to understand the older vocabulary types and allocation facilities. When upgrading a codebase, review the following as one coherent set:
+
+- **C++17 parsing/API layer:** `string_view`, `optional`, `variant`, `from_chars` / `to_chars`, and PMR. Check ownership and lifetime for every view, and check parse completion and overflow.
+- **C++20 buffer APIs:** `span` complements `string_view` for contiguous non-character data. Both are non-owning; neither extends the backing storage's lifetime.
+- **C++20 generic APIs:** concepts make template contracts readable; ranges compose algorithms and views. Keep template constraints semantic and verify view invalidation and evaluation costs.
+- **C++20 synchronization:** `jthread`, stop tokens, atomic wait/notify, latches, barriers, and semaphores add useful building blocks. Cancellation is cooperative, and these primitives do not automatically provide a low-latency progress guarantee.
+- **C++20 diagnostics and utilities:** `source_location`, `format`, `erase_if`, `contains`, and `bit_cast` can improve control-plane code and correctness. Keep expensive formatting and dynamic work off the matching path unless measured otherwise.
+- **Build portability:** compiler support for a language mode and support for every library facility are not identical. Check feature-test macros and standard-library versions in CI.
+
+For every adopted feature, record the minimum compiler/library version, the lifetime contract, the failure mode, and a benchmark or correctness test. A standard upgrade is an opportunity to improve interfaces, not a reason to rewrite stable code mechanically.
+
+
 ## 12. Common pitfalls & gotchas
 
 - **Dangling `span`/`string_view`.** Both are non-owning borrows. Returning one that outlives the

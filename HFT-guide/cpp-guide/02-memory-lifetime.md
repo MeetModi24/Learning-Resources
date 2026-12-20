@@ -201,6 +201,19 @@ initialized and a stale price/qty leaks through.
 
 ---
 
+## HFT deepening: storage is not the same thing as object lifetime
+
+The language distinguishes a region of storage from the lifetime of the object that occupies it. Having enough bytes at an address does not, by itself, mean a `T` object is alive there.
+
+- A pointer or reference becomes invalid when the referred object's lifetime ends, even if the bytes have not yet been overwritten.
+- Container growth can end element lifetimes and relocate storage. A pointer into a `std::vector` is invalidated when a reallocation occurs; reserve before publishing element addresses, or use a storage design with stable-address guarantees.
+- Placement construction starts an object's lifetime in supplied storage; it does not allocate storage. The caller remains responsible for alignment, construction success, destruction, and eventual storage release.
+- Do not retain references into a receive buffer after the buffer is reused for the next packet. A `string_view` or `span` carries a length, not ownership or lifetime extension.
+- Sanitizers are excellent for finding many lifetime errors, but a clean sanitizer run is not a proof that every invalidation or data race is impossible.
+
+For an order pool, write down three separate facts: who owns each slot, when a slot transitions from free to live, and when all observers are guaranteed to stop using it. Slot reuse without a complete lifetime/ownership protocol is a use-after-free in disguise.
+
+
 ## Common pitfalls & UB
 
 - **Returning `&local` or `T& local`** — dangling; the #1 stack bug.

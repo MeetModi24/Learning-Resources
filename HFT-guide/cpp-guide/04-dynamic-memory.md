@@ -221,6 +221,23 @@ any synchronization. But the core idea — pre-allocate, then recycle — is the
 
 ---
 
+## HFT deepening: allocation policy is part of the latency contract
+
+The allocator is not just an implementation detail. Allocation may involve synchronization, free-list traversal, page faults, metadata updates, cache misses, and operating-system interaction. Even when the average is small, an occasional slow path can dominate tail latency.
+
+For each allocation site, answer:
+
+1. Is the allocation on the market-data/order-entry critical path, or only during startup, configuration, or reporting?
+2. Is the maximum number and size of objects bounded?
+3. Who owns the storage, and what event ends its lifetime?
+4. What happens at capacity: reject, backpressure, drop, or fall back to a slower allocator?
+5. Is the allocator thread-safe, and does that synchronization create contention?
+
+A pool must not hand out the same slot twice, must construct and destroy objects correctly, and must define exhaustion behavior. A monotonic arena is ideal for phase-based temporary data but does not reclaim individual deallocations. A general-purpose heap fallback can make a supposedly bounded hot path unbounded again.
+
+Measure allocation count and p99/p99.9 latency under realistic bursts. Preallocation improves predictability only when capacity, ownership, and reuse are all correct.
+
+
 ## Common pitfalls & UB
 
 - **Leak**: `new` with no matching `delete` (or losing the last pointer). Use RAII owners instead.

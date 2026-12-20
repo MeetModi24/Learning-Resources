@@ -390,6 +390,19 @@ call + lost inlining*, covered fully in Module 8.
 
 ---
 
+## HFT deepening: object layout, invariants, and initialization order
+
+A class is more than a collection of fields: its constructors establish invariants that every member function may rely on.
+
+- Members initialize in **declaration order**, not the order written in the constructor's member-initializer list. Declare dependencies in the correct order and enable reorder warnings.
+- Prefer member initialization over assigning in the constructor body. It constructs the member directly and makes the initialization contract visible.
+- A constructor should not publish `this` to another thread or callback before the object is fully initialized. Escaping a partially constructed object can expose broken invariants.
+- Standard-layout and trivially-copyable properties can be useful for low-level interfaces, but they do not by themselves define a portable wire format. Padding and endianness remain relevant.
+- C++20 designated initializers are useful for readable aggregate fixtures, but designators must follow declaration order and C++20 supports only aggregates.
+
+For a price-level or order object, state the invariant explicitly (for example, quantity is non-negative and an empty level has no linked orders). Make every constructor establish it, and ensure mutation methods preserve it.
+
+
 ## Common pitfalls & UB
 
 - **Member init in the wrong order** — always declaration order; out-of-order init lists reading each

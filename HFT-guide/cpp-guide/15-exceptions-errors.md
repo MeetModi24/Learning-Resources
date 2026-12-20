@@ -185,6 +185,19 @@ cost and binary bloat.
 
 ---
 
+## HFT deepening: error channels and failure domains
+
+“Exceptions are slow” is too imprecise to guide architecture. Many implementations have low cost on the non-throwing path, but throwing can require unwinding, cleanup, and unpredictable work. The important design question is where failure is expected and how it must propagate.
+
+- Use exceptions for exceptional failures at boundaries when they simplify resource-safe recovery; do not use them as ordinary control flow for “order not found” or “queue full”.
+- Use explicit status/result types for expected outcomes. In C++17, `std::optional` and `std::variant` can model simple outcomes; `std::expected` is standardized in C++23, not C++17/20.
+- Define whether a failure leaves state unchanged, partially updated but valid, or requires the component to stop. This is the exception-safety guarantee applied to the system boundary.
+- Do not silently swallow errors in feed parsing, order validation, or risk checks. Rejection reason and sequence context should remain observable without formatting huge strings on the hot path.
+- Destructors and cleanup paths should not throw. A second exception during stack unwinding leads to termination.
+
+A useful split is: predictable validation outcomes use explicit result codes; startup/configuration and infrastructure failures may use exceptions at controlled boundaries; fatal invariant violations trigger a clear fail-stop policy.
+
+
 ## 6. Common pitfalls & UB
 
 - **Throwing from a destructor** (especially during unwinding) → `std::terminate`. Destructors are

@@ -242,6 +242,20 @@ the decision is a type, so the compiler resolves it and there is nothing left to
 
 ---
 
+## HFT deepening: zero-cost abstraction has a code-size budget
+
+Static dispatch can remove an indirect call and expose more work to inlining, but excessive specialization can make the instruction working set larger and push useful code out of the instruction cache.
+
+- Compare the same algorithm using a virtual interface, function pointer, variant visitor, and template policy. Keep the data layout and workload identical.
+- Inspect optimized assembly to see whether the abstraction actually disappeared. Source-level simplicity does not guarantee inlining.
+- Measure code size, compile time, instruction-cache misses, branch misses, and tail latency. Throughput alone can hide a worse p99.
+- `[[likely]]` and `[[unlikely]]` are hints, not commands. A wrong hint can hurt layout or prediction; profile before adding them.
+- Link-time optimization can enable cross-translation-unit inlining, while profile-guided optimization can use observed branch/call frequencies. Both should be validated against representative production-like inputs.
+- Keep a non-specialized baseline. Add policy templates only when the runtime benefit justifies the maintenance and binary-size cost.
+
+The goal is not to eliminate every branch or virtual call. The goal is to make the important path predictable without making the program impossible to inspect or evolve.
+
+
 ## 8. Common pitfalls & gotchas
 
 - **Assuming CRTP always inlines.** It only inlines if the definitions are *visible* at the call

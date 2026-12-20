@@ -311,6 +311,19 @@ This lifetime-extension trick is real but a classic trap when the reference is a
 
 ---
 
+## HFT deepening: value category is not a performance measurement
+
+The value category of an expression controls which overloads can bind; it does not itself say whether bytes will be copied, moved, or optimized away.
+
+- A named variable is an lvalue expression even if its declared type is `T&&`. This is why a forwarding-reference parameter must be passed onward with `std::forward<T>(x)` when preserving the caller's category.
+- `std::move(x)` is a cast to an xvalue. The selected move constructor or assignment operator performs the operation; if none exists, a copy may still be selected.
+- Returning a local by value normally enables NRVO. Do not reflexively write `return std::move(local);`; that can prevent NRVO.
+- Moving a small scalar or a trivially copyable object may be no cheaper than copying it. Moving a resource-owning vector is often cheap because its allocation can be transferred.
+- A moved-from object remains valid but its value is generally unspecified unless the type documents a stronger postcondition.
+
+When reviewing a hot-path API, inspect the actual overload set and object representation. Ask whether the operation transfers a resource, copies payload bytes, or is eliminated by copy elision; do not infer cost from the presence of `&&` alone.
+
+
 ## Common pitfalls & UB
 
 - **Using a moved-from object's value.** After `std::move(a)`, `a` is *valid but unspecified*. You

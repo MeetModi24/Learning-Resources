@@ -237,6 +237,19 @@ minutes of a quant interview signals domain awareness instantly.
 
 ---
 
+## HFT deepening: comparison semantics and strong types
+
+C++20's defaulted `operator<=>` is convenient, but the ordering category is part of the type's contract.
+
+- Integral price ticks can usually have a strong total order when their domain and overflow rules are defined.
+- Floating-point comparisons can produce `std::partial_ordering` because NaN is unordered. Do not use raw floating-point values as ordered-book keys without an explicit NaN and precision policy.
+- Equality and ordering should describe the same logical value. If an identifier or field participates in equality but not ordering, document why.
+- Strong typedefs prevent mixing units that share the same machine representation (for example, `PriceTicks`, `Quantity`, and `OrderId`). This catches entire classes of parameter-order and unit-conversion bugs.
+- Keep overloaded operators unsurprising. A comparison should not mutate state, allocate memory, or perform I/O.
+
+For financial values, use integer ticks or a fixed-point representation with an explicit scale and checked conversion rules. The key benefit is deterministic domain semantics, not merely avoiding floating-point instructions.
+
+
 ## 7. Common pitfalls & UB
 
 - **Overloading an operator to do something surprising or hidden-expensive** — e.g. `operator+` that

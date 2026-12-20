@@ -417,6 +417,20 @@ A monotonic resource is appropriate when the whole batch is discarded together; 
 
 For a matching core, a fixed pool with explicit capacity may be easier to reason about than a dynamically growing PMR container. PMR is often a good fit for batch parsing, snapshots and control-plane work.
 
+## HFT deepening: choose containers from access patterns and invalidation rules
+
+Big-O complexity is necessary but not sufficient. A container's node layout, allocation pattern, cache locality, branch behavior, and iterator invalidation often dominate for realistic sizes.
+
+- Use `std::vector` when contiguous traversal and compact storage matter. Reserve before publishing element addresses; insertion and growth can invalidate pointers and iterators.
+- Use `std::map` when ordered lookup and stable node references are useful, accepting pointer chasing and per-node allocation. Do not assume logarithmic complexity means low latency.
+- Use `std::unordered_map` when average constant-time lookup is useful, but account for hashing cost, collisions, rehash pauses, and invalidation. Reserve expected capacity before the hot phase.
+- For a small bounded number of price levels, a sorted vector or flat array can outperform a tree because binary search over contiguous memory has better locality. Inserts may be linear, so the workload's update/read ratio matters.
+- C++17 `try_emplace` avoids constructing the mapped value when the key already exists; `insert_or_assign` makes overwrite semantics explicit. Avoid accidental temporary construction in hot lookup paths.
+- Never retain iterators or references across an operation that may invalidate them. Check the exact container guarantee, not a generic intuition.
+
+Benchmark representative book depth, churn, hit/miss ratio, and burst patterns. Compare throughput and p99/p99.9, not only average lookup time. A container that wins on a synthetic random lookup test may lose under the real update sequence.
+
+
 ## Common pitfalls & UB
 
 - **Using an invalidated iterator** after `push_back`/`erase`/rehash → dangling, UB (Section 4).

@@ -225,6 +225,19 @@ ownership, though, prefer smart pointers (Module 14) over raw pointers — raw p
 
 ---
 
+## HFT deepening: pointer contracts and observer lifetimes
+
+A raw pointer is not an ownership model. In performance-sensitive code, raw pointers and references are often appropriate as non-owning handles, provided their contract is explicit.
+
+- State whether null is allowed. Use a reference when an object must exist; use a pointer or `std::optional<std::reference_wrapper<T>>` when absence is meaningful.
+- State who owns the pointee and how long it remains alive. A pointer into a vector is only valid while the vector's storage remains stable.
+- Pointer arithmetic is defined within an array object (and one-past its end), not as general arithmetic over arbitrary addresses. Subtracting unrelated pointers is not a portable way to measure distance.
+- Do not use `reinterpret_cast` to bypass type or alignment rules. Use `std::byte` for raw storage and `std::memcpy` / `std::bit_cast` only when their preconditions and representation requirements are met.
+- `const T*` prevents mutation through that pointer; it does not prove that no other alias can mutate the object. This matters when reasoning about concurrent readers.
+
+A useful code-review convention is to mark ownership in names or types: `owner`, `observer`, `borrowed`, or a documented lifetime relationship. The goal is not to wrap every pointer; it is to make invalidation impossible to miss.
+
+
 ## Common pitfalls & UB
 
 - **Dereferencing null or a dangling pointer** — UB; often a crash, sometimes silent corruption.

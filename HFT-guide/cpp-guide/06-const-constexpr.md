@@ -255,6 +255,20 @@ include guards) — but for *values*, always reach for `constexpr`.
 
 ---
 
+## HFT deepening: compile-time work versus runtime work
+
+The keywords describe different guarantees:
+
+- `const` prevents modification through a particular access path; it does not necessarily mean the value was computed at compile time.
+- `constexpr` permits constant evaluation when the inputs and context allow it. A constexpr function can still execute at runtime.
+- `consteval` makes an immediate function call require compile-time evaluation.
+- `constinit` requires constant initialization for a static- or thread-storage-duration variable. It does not make the object immutable and does not solve every cross-translation-unit initialization dependency.
+
+Compile-time tables and policy values can remove repeated runtime work, but very large generated tables increase compile time and binary/data footprint. Check the resulting object size and cache behavior. Also remember that a `const` view of shared mutable state does not make concurrent access race-free.
+
+For HFT, use compile-time evaluation to validate configuration, derive fixed capacities, or specialize a small number of known policies. Keep runtime inputs runtime; forcing them through template parameters can cause code bloat without improving latency.
+
+
 ## Common pitfalls & UB
 
 - **Casting away `const` and then writing** (`const_cast` to modify) → UB if the object was

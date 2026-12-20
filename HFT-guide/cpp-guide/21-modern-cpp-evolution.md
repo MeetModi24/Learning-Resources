@@ -396,8 +396,10 @@ g++ -std=c++20 -O1 -g -fsanitize=address,undefined file.cpp -o app_san
 
 ## 9. Learn and verify
 
-- LearnCpp: [Introduction to C++20](https://www.learncpp.com/cpp-tutorial/introduction-to-c20/)
-- LearnCpp: [Introduction to the standard library algorithms](https://www.learncpp.com/cpp-tutorial/introduction-to-standard-library-algorithms/)
+- LearnCpp: [Introduction to C++17](https://www.learncpp.com/cpp-tutorial/introduction-to-c17/) — a checklist of language and library additions.
+- LearnCpp: [Introduction to C++20](https://www.learncpp.com/cpp-tutorial/introduction-to-c20/) — a checklist of major C++20 changes.
+- LearnCpp: [Introduction to `std::string_view`](https://www.learncpp.com/cpp-tutorial/introduction-to-stdstring_view/) — non-owning string views and their copy/lifetime trade-offs.
+- LearnCpp: [Introduction to the standard library algorithms](https://www.learncpp.com/cpp-tutorial/introduction-to-standard-library-algorithms/) — algorithm contracts and C++20 ranges.
 - cppreference: [C++11](https://en.cppreference.com/w/cpp/11), [C++14](https://en.cppreference.com/w/cpp/14), [C++17](https://en.cppreference.com/w/cpp/17), [C++20](https://en.cppreference.com/w/cpp/20)
 - C++ Core Guidelines: [resource management and interfaces](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)
 

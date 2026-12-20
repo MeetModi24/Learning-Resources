@@ -227,6 +227,21 @@ answer, with the caveat that for a *cheap-to-move* type it's near-optimal, and o
 
 ---
 
+## HFT deepening: when a move is actually cheap
+
+A move constructor is only as cheap as the members it moves. Moving a vector usually transfers its allocation; moving a small fixed-size array copies its elements. A type containing a string, vector, file handle, and several scalar fields can have a mixture of move and copy behavior.
+
+When designing a message or order type:
+
+- Make move operations `noexcept` when they genuinely cannot throw. This lets standard containers use moves more confidently during reallocation.
+- Do not mark a move operation `noexcept` if it can fail. A false promise turns an exception into termination.
+- A user-declared destructor or copy operation can suppress implicit move generation. Inspect the special-member set rather than assuming a type is movable.
+- Do not move from an object that is still needed by another part of the algorithm. A moved-from object is valid but usually has an unspecified value.
+- Avoid redundant moves from local return objects; NRVO and implicit move rules are designed to eliminate unnecessary transfers.
+
+Benchmark the complete operation. A move that transfers a heap allocation can still incur allocator bookkeeping, cache misses, or ownership synchronization elsewhere in the pipeline.
+
+
 ## 10. Common pitfalls & UB
 
 - **`std::move` on a forwarding reference** (`T&&` deduced) — should be `std::forward<T>`; gutting an

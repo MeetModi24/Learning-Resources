@@ -358,6 +358,19 @@ bug.
 
 ---
 
+## HFT deepening: integer contracts, parsing, and the build boundary
+
+A low-latency system should make representation choices explicit at its boundaries.
+
+- Use fixed-width types such as `std::uint64_t` for protocol fields whose width is part of the contract. Do not assume `long` has the same width on Linux and Windows.
+- Signed overflow is undefined behavior. Unsigned arithmetic wraps modulo 2^N, but that does not make it automatically correct for quantities, prices, or sequence numbers. Check before arithmetic when overflow would violate an invariant.
+- Do not reinterpret arbitrary bytes as an object merely because the sizes match. Alignment, object lifetime, padding, endianness, and aliasing rules still apply. Decode wire fields explicitly or use a carefully specified serialization layer.
+- C++17 `std::from_chars` / `std::to_chars` are useful for locale-independent numeric parsing and formatting. Check both `ec` and the returned pointer; partial parses must not silently pass as complete messages.
+- A header is an interface shared by translation units. Keep non-inline definitions out of headers, understand the One Definition Rule, and avoid hidden global initialization dependencies.
+
+For a feed handler, the input contract should state field width, byte order, valid range, decimal scaling, and malformed-input behavior before optimizing the parser. A fast parser that accepts a truncated or overflowing field is simply a fast bug.
+
+
 ## Common pitfalls & UB
 
 - Reading an uninitialized automatic scalar is UB; initialize deliberately.

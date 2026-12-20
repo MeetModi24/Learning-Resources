@@ -369,6 +369,21 @@ would be a correctness disaster.
 
 ---
 
+## HFT deepening: exception safety is a resource invariant
+
+The Rule of Zero is the strongest default: compose members that already manage their own resources, and avoid manually writing special members unless the class truly owns a resource that needs custom behavior.
+
+When custom ownership is necessary, evaluate the three exception-safety guarantees:
+
+- **No-throw guarantee:** the operation cannot propagate an exception.
+- **Strong guarantee:** failure leaves the observable state unchanged.
+- **Basic guarantee:** invariants remain valid and resources do not leak, but state may have changed.
+
+For copy assignment, acquire replacement state before releasing the old state when the strong guarantee is required. A `noexcept` move constructor is important to containers such as `std::vector`, which may prefer copying during reallocation if moving could throw and copying is available. Destructors and deleters should not allow exceptions to escape.
+
+In an HFT object pool, resource ownership includes the slot, not just the object. Ensure failed construction returns the slot, destruction happens exactly once, and a slot is not reused while observers can still access it.
+
+
 ## 6. Common pitfalls & UB
 
 - **Shallow copy of an owning pointer → double free** (the whole motivating disaster of §3).
